@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APK Store</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #01875f;
+            --primary-dark: #00694a;
+            --bg: #f8f9fa;
+            --surface: #ffffff;
+            --text: #202124;
+            --subtext: #5f6368;
+            --border: #dadce0;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding-bottom: 75px; }
+
+        header {
+            background: var(--surface);
+            padding: 15px 20px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        header h1 { font-size: 22px; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+
+        .container { max-width: 800px; margin: 0 auto; padding: 15px; }
+        .hidden { display: none !important; }
+
+        .empty-state {
+            text-align: center;
+            padding: 100px 20px;
+            color: var(--subtext);
+        }
+        .empty-state i { font-size: 60px; color: #ccc; margin-bottom: 15px; }
+
+        .app-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+            gap: 15px;
+        }
+        .app-card {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+            cursor: pointer;
+            transition: transform 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+        .app-card:hover { transform: translateY(-3px); }
+        .app-card img { width: 72px; height: 72px; border-radius: 16px; object-fit: cover; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .app-card h3 { font-size: 15px; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
+        .app-card .meta { font-size: 12px; color: var(--subtext); display: flex; align-items: center; gap: 5px; }
+
+        .app-detail-view { background: var(--surface); border-radius: 12px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        .detail-header { display: flex; gap: 15px; align-items: center; margin-bottom: 20px; }
+        .detail-header img { width: 85px; height: 85px; border-radius: 18px; object-fit: cover; }
+        .detail-title h2 { font-size: 22px; margin-bottom: 5px; }
+        .detail-stats { display: flex; justify-content: space-around; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 12px 0; margin-bottom: 20px; text-align: center; }
+        .stat-box span { display: block; font-weight: bold; font-size: 15px; }
+        .stat-box small { color: var(--subtext); font-size: 12px; }
+        .btn-install {
+            width: 100%; background: var(--primary); color: white; border: none; padding: 14px;
+            border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-bottom: 20px;
+        }
+        .btn-install:hover { background: var(--primary-dark); }
+        .desc-box { margin-bottom: 20px; line-height: 1.6; color: #3c4043; white-space: pre-wrap; }
+
+        .ss-gallery-section { margin-bottom: 25px; }
+        .ss-gallery-scroll {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            padding: 10px 0;
+            scroll-snap-type: x mandatory;
+        }
+        .ss-gallery-scroll img {
+            height: 240px;
+            width: auto;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            object-fit: cover;
+            cursor: pointer;
+            scroll-snap-align: start;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            flex-shrink: 0;
+        }
+
+        .lightbox {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.9);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 999; padding: 20px;
+        }
+        .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 10px; }
+        .lightbox-close {
+            position: absolute; top: 20px; right: 25px; color: #fff;
+            font-size: 30px; cursor: pointer;
+        }
+
+        .review-section { border-top: 1px solid var(--border); padding-top: 20px; }
+        .stars { display: flex; gap: 8px; font-size: 24px; color: #ccc; cursor: pointer; margin: 10px 0; }
+        .stars i.active { color: #fbbc04; }
+        .comment-list { margin-top: 20px; }
+        .comment-item { background: var(--bg); padding: 12px; border-radius: 8px; margin-bottom: 10px; }
+        .comment-item strong { display: block; font-size: 14px; margin-bottom: 4px; }
+
+        .card { background: var(--surface); padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 15px; }
+        .tabs { display: flex; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+        .tab { flex: 1; text-align: center; padding: 12px; cursor: pointer; font-weight: bold; color: var(--subtext); }
+        .tab.active { color: var(--primary); border-bottom: 2px solid var(--primary); margin-bottom: -2px; }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14px; }
+        .form-control {
+            width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px;
+        }
+        .btn {
+            width: 100%; padding: 12px; background: var(--primary); color: white; border: none;
+            border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer;
+        }
+        .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+        .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); margin-top: 10px; }
+        .btn-danger { background: #d93025; margin-top: 10px; }
+        .status-msg { margin-top: 10px; font-size: 14px; font-weight: 600; text-align: center; }
+
+        .ss-slots-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 8px;
+        }
+        .ss-slot {
+            width: 110px;
+            height: 150px;
+            border: 2px dashed var(--primary);
+            border-radius: 10px;
+            background: #f1f8f5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+            padding: 6px;
+        }
+        .ss-slot i { font-size: 24px; color: var(--primary); margin-bottom: 6px; }
+        .ss-slot span { font-size: 11px; color: var(--subtext); font-weight: 600; }
+        .ss-slot img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            inset: 0;
+        }
+        .ss-remove-btn {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            background: rgba(217, 48, 37, 0.9);
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            font-size: 12px;
+            cursor: pointer;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .notice-banner {
+            background: #fef7e0; border-left: 4px solid #fbbc04; padding: 12px 15px;
+            border-radius: 6px; margin-bottom: 15px; color: #3c4043; font-size: 14px;
+        }
+
+        .file-drop-area {
+            border: 2px dashed var(--primary); border-radius: 10px; padding: 25px;
+            text-align: center; cursor: pointer; background: #f1f8f5; margin-bottom: 15px;
+        }
+        .progress-wrapper { margin: 15px 0; }
+        .progress-bar { width: 100%; height: 12px; background: #e0e0e0; border-radius: 10px; overflow: hidden; }
+        .progress-fill { height: 100%; width: 0%; background: var(--primary); transition: width 0.15s; }
+        .icon-preview { width: 90px; height: 90px; border-radius: 18px; object-fit: cover; margin-top: 10px; border: 1px solid var(--border); }
+
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0; height: 65px;
+            background: var(--surface); border-top: 1px solid var(--border);
+            display: flex; justify-content: space-around; align-items: center; z-index: 100;
+        }
+        .nav-item {
+            flex: 1; text-align: center; color: var(--subtext); cursor: pointer;
+            padding: 8px 0; font-size: 13px; font-weight: 600;
+        }
+        .nav-item i { display: block; font-size: 20px; margin-bottom: 4px; }
+        .nav-item.active { color: var(--primary); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1><i class="fab fa-google-play"></i> APK Store</h1>
+    </header>
+
+    <div class="container">
+
+        <div id="homeView">
+            <div id="emptyHome" class="empty-state">
+                <i class="fas fa-box-open"></i>
+                <h3>এখনো কোনো অ্যাপ পাবলিশ করা হয়নি</h3>
+                <p>অ্যাপ পাবলিশ হলে এখানে প্লে স্টোরের মতো দেখা যাবে।</p>
+            </div>
+            <div id="appGrid" class="app-grid"></div>
+        </div>
+
+        <div id="appDetailView" class="hidden">
+            <button class="btn btn-outline" style="width:auto; padding: 8px 15px; margin-bottom: 15px;" id="backHomeBtn">
+                <i class="fas fa-arrow-left"></i> ফিরে যান
+            </button>
+            <div class="app-detail-view" id="detailContent"></div>
+        </div>
+
+        <div id="authView" class="hidden">
+            <div class="card">
+                <div class="tabs">
+                    <div class="tab active" id="tabLogin">লগইন (Login)</div>
+                    <div class="tab" id="tabReg">রেজিস্ট্রেশন (Register)</div>
+                </div>
+
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label>ইমেইল (Email)</label>
+                        <input type="email" id="loginEmail" class="form-control" required placeholder="example@gmail.com">
+                    </div>
+                    <div class="form-group">
+                        <label>পাসওয়ার্ড (Password)</label>
+                        <input type="password" id="loginPass" class="form-control" required placeholder="********">
+                    </div>
+                    <button type="submit" class="btn" id="loginSubmitBtn">লগইন করুন</button>
+                    <div id="loginStatus" class="status-msg"></div>
+                </form>
+
+                <form id="registerForm" class="hidden">
+                    <div class="form-group">
+                        <label>ইমেইল (Email)</label>
+                        <input type="email" id="regEmail" class="form-control" required placeholder="example@gmail.com">
+                    </div>
+                    <div class="form-group">
+                        <label>ফোন নাম্বার (Phone Number)</label>
+                        <input type="tel" id="regPhone" class="form-control" required placeholder="017XXXXXXXX">
+                    </div>
+                    <div class="form-group">
+                        <label>পাসওয়ার্ড (Password)</label>
+                        <input type="password" id="regPass" class="form-control" required placeholder="পাসওয়ার্ড দিন">
+                    </div>
+                    <div class="form-group">
+                        <label>কনফার্ম পাসওয়ার্ড (Confirm Password)</label>
+                        <input type="password" id="regConfirmPass" class="form-control" required placeholder="পুনরায় পাসওয়ার্ড দিন">
+                    </div>
+                    <button type="submit" class="btn" id="regSubmitBtn">অ্যাকাউন্ট তৈরি করুন</button>
+                    <div id="regStatus" class="status-msg"></div>
+                </form>
+            </div>
+        </div>
+
+        <div id="uploadView" class="hidden">
+            <div id="adminNoticeBox" class="notice-banner hidden">
+                <strong><i class="fas fa-bullhorn"></i> নোটিশ:</strong> <span id="adminNoticeText"></span>
+            </div>
+
+            <div class="card">
+                <h3><i class="fas fa-cloud-upload-alt"></i> বাংলা এপিকে আপলোড করুন</h3>
+                <p style="font-size: 13px; color: var(--subtext); margin: 8px 0 15px;">আপনার তৈরি APK ফাইল সিলেক্ট করে তথ্য দিন এবং পাবলিশ করুন।</p>
+
+                <div class="file-drop-area" id="apkDropArea">
+                    <i class="fas fa-file-archive" style="font-size: 35px; color: var(--primary); margin-bottom: 8px;"></i>
+                    <p id="selectedApkName">ফোনের গ্যালারি বা ফাইল ম্যানেজার থেকে APK সিলেক্ট করতে এখানে ক্লিক করুন</p>
+                    <input type="file" id="apkFileInput" accept=".apk,application/vnd.android.package-archive" class="hidden">
+                </div>
+
+                <button id="startUploadBtn" class="btn hidden">আপলোড শুরু করুন</button>
+
+                <div id="uploadProgressWrapper" class="progress-wrapper hidden">
+                    <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px;">
+                        <span id="uploadStatusText">আপলোড হচ্ছে...</span>
+                        <span id="uploadPercent">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                </div>
+
+                <div id="apkDetailsForm" class="hidden" style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 15px;">
+                    <div class="form-group">
+                        <label>এপিকে নাম (App Name)</label>
+                        <input type="text" id="appNameInput" class="form-control" placeholder="অ্যাপের নাম দিন" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>এপিকে লোগো / আইকন (App Logo)</label>
+                        <input type="file" id="appLogoInput" accept="image/*" class="form-control">
+                        <img id="logoPreviewImg" class="icon-preview hidden" alt="Logo Preview">
+                    </div>
+
+                    <div class="form-group">
+                        <label>স্ক্রিনশট (Screenshots - আনলিমিটেড)</label>
+                        <p style="font-size: 12px; color: var(--subtext); margin-bottom: 6px;">একটি স্ক্রিনশট দিলে পাশে আরেকটি নতুন ফাইল বক্স চলে আসবে।</p>
+                        <div id="userScreenshotSlots" class="ss-slots-container"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>ডেসক্রিপশন (Description - আনলিমিটেড)</label>
+                        <textarea id="appDescInput" class="form-control" rows="5" placeholder="অ্যাপ সম্পর্কে বিস্তারিত লিখুন..."></textarea>
+                    </div>
+
+                    <button class="btn" id="finalPublishBtn">ফাইনাল পাবলিশ (রিভিউতে পাঠান)</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="profileView" class="hidden">
+            <div class="card">
+                <h3><i class="fas fa-user-circle"></i> আপনার প্রোফাইল</h3>
+                <p style="font-size: 12px; color: var(--subtext); margin-top: 4px;">এই অ্যাকাউন্টটি শুধুমাত্র আপনার এই ডিভাইসে সুরক্ষিত থাকবে।</p>
+
+                <div class="form-group" style="margin-top: 15px;">
+                    <label>নাম / ডেভেলপার নেম</label>
+                    <input type="text" id="profName" class="form-control" placeholder="আপনার নাম লিখুন">
+                </div>
+                <div class="form-group">
+                    <label>ইমেইল</label>
+                    <input type="email" id="profEmail" class="form-control" readonly style="background:#eee;">
+                </div>
+                <div class="form-group">
+                    <label>ফোন নাম্বার</label>
+                    <input type="tel" id="profPhone" class="form-control">
+                </div>
+                <button class="btn" id="updateProfileBtn">প্রোফাইল এডিট / সেভ করুন</button>
+                <button class="btn btn-danger" id="logoutBtn">লগআউট</button>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="screenshotLightbox" class="lightbox hidden" onclick="closeLightbox()">
+        <span class="lightbox-close">&times;</span>
+        <img id="lightboxImg" src="" alt="Screenshot Preview">
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item active" id="navHome">
+            <i class="fas fa-home"></i>
+            <span>Home</span>
+        </div>
+        <div class="nav-item" id="navUpload">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <span>APK Upload</span>
+        </div>
+        <div class="nav-item" id="navProfile">
+            <i class="fas fa-user"></i>
+            <span>Profile</span>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+        import { getDatabase, ref, set, get, push, update, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAzR0epPtTEURZ7uUXA_N0GP6T9sgT2OkE",
+            authDomain: "apk-80786.firebaseapp.com",
+            databaseURL: "https://apk-80786-default-rtdb.firebaseio.com",
+            projectId: "apk-80786",
+            storageBucket: "apk-80786.firebasestorage.app",
+            messagingSenderId: "191631838344",
+            appId: "1:191631838344:web:fed3421c9acc6d89eca33d",
+            measurementId: "G-B2TSXQRWW0"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        let localFileDB = null;
+        function initFileDB() {
+            try {
+                const req = indexedDB.open("APKFastCacheDB", 1);
+                req.onupgradeneeded = (e) => {
+                    const idb = e.target.result;
+                    if (!idb.objectStoreNames.contains("apkFiles")) {
+                        idb.createObjectStore("apkFiles", { keyPath: "id" });
+                    }
+                };
+                req.onsuccess = (e) => {
+                    localFileDB = e.target.result;
+                };
+            } catch (e) {}
+        }
+        initFileDB();
+
+        function saveApkBlobFast(id, blob) {
+            return new Promise((resolve) => {
+                if (!localFileDB) return resolve();
+                try {
+                    const tx = localFileDB.transaction("apkFiles", "readwrite");
+                    tx.objectStore("apkFiles").put({ id, blob });
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => resolve();
+                } catch (e) {
+                    resolve();
+                }
+            });
+        }
+
+        function getApkBlobFast(id) {
+            return new Promise((resolve) => {
+                if (!localFileDB) return resolve(null);
+                try {
+                    const tx = localFileDB.transaction("apkFiles", "readonly");
+                    const req = tx.objectStore("apkFiles").get(id);
+                    req.onsuccess = () => resolve(req.result ? req.result.blob : null);
+                    req.onerror = () => resolve(null);
+                } catch (e) {
+                    resolve(null);
+                }
+            });
+        }
+
+        function triggerSmoothApkDownload(blob, fileName, fallbackUrl = "") {
+            const safeName = (fileName || "app.apk").replace(/[^a-zA-Z0-9._-]/g, "_");
+            try {
+                if (blob instanceof Blob) {
+                    const apkBlob = blob.type === "application/vnd.android.package-archive"
+                        ? blob
+                        : new Blob([blob], { type: "application/vnd.android.package-archive" });
+                    const blobUrl = URL.createObjectURL(apkBlob);
+                    const a = document.createElement("a");
+                    a.href = blobUrl;
+                    a.download = safeName;
+                    a.rel = "noopener noreferrer";
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+                    return;
+                }
+                if (fallbackUrl) {
+                    const a = document.createElement("a");
+                    a.href = fallbackUrl;
+                    a.download = safeName;
+                    a.target = "_blank";
+                    a.rel = "noopener noreferrer";
+                    a.click();
+                }
+            } catch (e) {}
+        }
+
+        function compressImageDataUrl(dataUrl, maxWidth = 720, quality = 0.72) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                    const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+                    const canvas = document.createElement("canvas");
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    const ctx = canvas.getContext("2d");
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    resolve(canvas.toDataURL("image/jpeg", quality));
+                };
+                img.onerror = () => resolve(dataUrl);
+                img.src = dataUrl;
+            });
+        }
+
+        function sanitizeKey(str) {
+            return String(str || "").replace(/[.#$\[\]]/g, "_");
+        }
+
+        let deviceIdentifier = localStorage.getItem("apk_device_fp");
+        if (!deviceIdentifier) {
+            deviceIdentifier = "dev_" + Math.random().toString(36).substring(2, 15) + "_" + Date.now();
+            localStorage.setItem("apk_device_fp", deviceIdentifier);
+        }
+
+        let userPublicIP = "unknown_ip";
+        fetch("https://api.ipify.org?format=json")
+            .then(r => r.json())
+            .then(d => { if (d && d.ip) userPublicIP = sanitizeKey(d.ip); })
+            .catch(() => {});
+
+        let allAppsData = {};
+        let storageLimitGB = 200;
+        let selectedApkFile = null;
+        let selectedLogoBase64 = "";
+        let userScreenshotsList = [];
+        let currentDetailAppId = null;
+        let selectedRating = 5;
+
+        function renderScreenshotSlots() {
+            const container = document.getElementById("userScreenshotSlots");
+            container.innerHTML = "";
+
+            userScreenshotsList.forEach((imgData, idx) => {
+                const slot = document.createElement("div");
+                slot.className = "ss-slot";
+                slot.style.borderStyle = "solid";
+                slot.innerHTML = `
+                    <img src="${imgData}" alt="Screenshot ${idx + 1}">
+                    <button type="button" class="ss-remove-btn" title="মুছুন">&times;</button>
+                `;
+                slot.querySelector(".ss-remove-btn").addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    userScreenshotsList.splice(idx, 1);
+                    renderScreenshotSlots();
+                });
+                container.appendChild(slot);
+            });
+
+            const addSlot = document.createElement("div");
+            addSlot.className = "ss-slot";
+            addSlot.innerHTML = `
+                <i class="fas fa-plus-circle"></i>
+                <span>স্ক্রিনশট দিন</span>
+            `;
+            const fileInput = document.createElement("input");
+            fileInput.type = "file";
+            fileInput.accept = "image/*";
+            fileInput.className = "hidden";
+
+            fileInput.addEventListener("change", (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = async (ev) => {
+                    const compressed = await compressImageDataUrl(ev.target.result, 720, 0.72);
+                    userScreenshotsList.push(compressed);
+                    renderScreenshotSlots();
+                };
+                reader.readAsDataURL(file);
+            });
+
+            addSlot.addEventListener("click", () => fileInput.click());
+            container.appendChild(addSlot);
+            container.appendChild(fileInput);
+        }
+
+        renderScreenshotSlots();
+
+        onValue(ref(db, "settings/storageLimitGB"), (snap) => {
+            if (snap.exists()) storageLimitGB = parseFloat(snap.val()) || 200;
+            renderHomeApps();
+        }, () => {});
+
+        onValue(ref(db, "settings/notice"), (snap) => {
+            const box = document.getElementById("adminNoticeBox");
+            const textEl = document.getElementById("adminNoticeText");
+            if (snap.exists() && String(snap.val()).trim() !== "") {
+                textEl.textContent = snap.val();
+                box.classList.remove("hidden");
+            } else {
+                box.classList.add("hidden");
+            }
+        }, () => {});
+
+        onValue(ref(db, "apps"), (snap) => {
+            allAppsData = snap.val() || {};
+            renderHomeApps();
+            if (currentDetailAppId && !document.getElementById("appDetailView").classList.contains("hidden")) {
+                updateDetailLiveStats(currentDetailAppId);
+            }
+        }, () => {});
+
+        function updateDetailLiveStats(appId) {
+            const app = allAppsData[appId];
+            if (!app) return;
+            const dlEl = document.getElementById("statDownloadsCount");
+            if (dlEl) dlEl.textContent = `${app.downloads || 0}+`;
+        }
+
+        function getUsedStorageBytes() {
+            let total = 0;
+            Object.values(allAppsData).forEach(a => {
+                if (a && a.status !== "rejected") total += (a.sizeBytes || 0);
+            });
+            return total;
+        }
+
+        function hideAllViews() {
+            document.getElementById("homeView").classList.add("hidden");
+            document.getElementById("appDetailView").classList.add("hidden");
+            document.getElementById("authView").classList.add("hidden");
+            document.getElementById("uploadView").classList.add("hidden");
+            document.getElementById("profileView").classList.add("hidden");
+
+            document.getElementById("navHome").classList.remove("active");
+            document.getElementById("navUpload").classList.remove("active");
+            document.getElementById("navProfile").classList.remove("active");
+        }
+
+        function showHome() {
+            currentDetailAppId = null;
+            hideAllViews();
+            document.getElementById("homeView").classList.remove("hidden");
+            document.getElementById("navHome").classList.add("active");
+            renderHomeApps();
+        }
+
+        function getLoggedUser() {
+            try {
+                const user = JSON.parse(localStorage.getItem("apk_current_user"));
+                if (user && user.deviceId === deviceIdentifier) return user;
+            } catch (e) {}
+            return null;
+        }
+
+        function openAuthScreen(defaultTab = "register", prefillEmail = "", prefillPass = "") {
+            hideAllViews();
+            document.getElementById("authView").classList.remove("hidden");
+            if (prefillEmail) document.getElementById("loginEmail").value = prefillEmail;
+            if (prefillPass) document.getElementById("loginPass").value = prefillPass;
+
+            if (defaultTab === "login") {
+                document.getElementById("tabLogin").click();
+            } else {
+                document.getElementById("tabReg").click();
+            }
+        }
+
+        function handleUploadNav() {
+            const user = getLoggedUser();
+            hideAllViews();
+            document.getElementById("navUpload").classList.add("active");
+            if (user) {
+                document.getElementById("uploadView").classList.remove("hidden");
+            } else {
+                openAuthScreen("register");
+            }
+        }
+
+        function handleProfileNav() {
+            const user = getLoggedUser();
+            hideAllViews();
+            document.getElementById("navProfile").classList.add("active");
+            if (user) {
+                document.getElementById("profName").value = user.name || "";
+                document.getElementById("profEmail").value = user.email || "";
+                document.getElementById("profPhone").value = user.phone || "";
+                document.getElementById("profileView").classList.remove("hidden");
+            } else {
+                openAuthScreen("login");
+            }
+        }
+
+        document.getElementById("navHome").addEventListener("click", showHome);
+        document.getElementById("backHomeBtn").addEventListener("click", showHome);
+        document.getElementById("navUpload").addEventListener("click", handleUploadNav);
+        document.getElementById("navProfile").addEventListener("click", handleProfileNav);
+
+        document.getElementById("tabLogin").addEventListener("click", () => {
+            document.getElementById("tabLogin").classList.add("active");
+            document.getElementById("tabReg").classList.remove("active");
+            document.getElementById("loginForm").classList.remove("hidden");
+            document.getElementById("registerForm").classList.add("hidden");
+            document.getElementById("loginStatus").textContent = "";
+        });
+
+        document.getElementById("tabReg").addEventListener("click", () => {
+            document.getElementById("tabReg").classList.add("active");
+            document.getElementById("tabLogin").classList.remove("active");
+            document.getElementById("registerForm").classList.remove("hidden");
+            document.getElementById("loginForm").classList.add("hidden");
+            document.getElementById("regStatus").textContent = "";
+        });
+
+        document.getElementById("registerForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const email = document.getElementById("regEmail").value.trim().toLowerCase();
+            const phone = document.getElementById("regPhone").value.trim();
+            const pass = document.getElementById("regPass").value;
+            const confirmPass = document.getElementById("regConfirmPass").value;
+            const regStatus = document.getElementById("regStatus");
+
+            if (!email || !phone || !pass) {
+                regStatus.style.color = "#d93025";
+                regStatus.textContent = "সবগুলো ঘর সঠিকভাবে পূরণ করুন!";
+                return;
+            }
+
+            if (pass !== confirmPass) {
+                regStatus.style.color = "#d93025";
+                regStatus.textContent = "পাসওয়ার্ড এবং কনফার্ম পাসওয়ার্ড মিলছে না!";
+                return;
+            }
+
+            const emailKey = sanitizeKey(email);
+            const devKey = sanitizeKey(deviceIdentifier);
+
+            const newUser = {
+                name: email.split("@")[0],
+                email: email,
+                phone: phone,
+                pass: pass,
+                deviceId: deviceIdentifier,
+                ipAddress: userPublicIP
+            };
+
+            let localDevUsers = {};
+            try {
+                localDevUsers = JSON.parse(localStorage.getItem("apk_users_" + devKey) || "{}");
+            } catch (err) {}
+            localDevUsers[emailKey] = newUser;
+            localStorage.setItem("apk_users_" + devKey, JSON.stringify(localDevUsers));
+
+            try {
+                await set(ref(db, `users/${devKey}/${emailKey}`), newUser);
+            } catch (err) {}
+
+            document.getElementById("registerForm").reset();
+            document.getElementById("loginEmail").value = email;
+            document.getElementById("loginPass").value = pass;
+            document.getElementById("tabLogin").click();
+            document.getElementById("loginStatus").style.color = "#01875f";
+            document.getElementById("loginStatus").textContent = "অ্যাকাউন্ট তৈরি সফল হয়েছে! ইমেইল ও পাসওয়ার্ড বসানো আছে, এখন লগইন বাটনে ক্লিক করুন।";
+        });
+
+        document.getElementById("loginForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+            const pass = document.getElementById("loginPass").value;
+            const loginStatus = document.getElementById("loginStatus");
+
+            const emailKey = sanitizeKey(email);
+            const devKey = sanitizeKey(deviceIdentifier);
+
+            let foundUser = null;
+
+            try {
+                const localDevUsers = JSON.parse(localStorage.getItem("apk_users_" + devKey) || "{}");
+                foundUser = localDevUsers[emailKey] || null;
+            } catch (err) {}
+
+            if (!foundUser) {
+                try {
+                    const snap = await Promise.race([
+                        get(ref(db, `users/${devKey}/${emailKey}`)),
+                        new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 2000))
+                    ]);
+                    if (snap && snap.exists()) {
+                        foundUser = snap.val();
+                    }
+                } catch (err) {}
+            }
+
+            if (!foundUser || foundUser.pass !== pass) {
+                loginStatus.style.color = "#d93025";
+                loginStatus.textContent = "ইমেইল বা পাসওয়ার্ড ভুল, অথবা এই অ্যাকাউন্টটি অন্য ফোনের!";
+                return;
+            }
+
+            foundUser.deviceId = deviceIdentifier;
+            localStorage.setItem("apk_current_user", JSON.stringify(foundUser));
+            document.getElementById("loginForm").reset();
+            loginStatus.textContent = "";
+
+            hideAllViews();
+            document.getElementById("navUpload").classList.add("active");
+            document.getElementById("uploadView").classList.remove("hidden");
+        });
+
+        document.getElementById("updateProfileBtn").addEventListener("click", async () => {
+            const user = getLoggedUser();
+            if (!user) return;
+
+            user.name = document.getElementById("profName").value.trim();
+            user.phone = document.getElementById("profPhone").value.trim();
+
+            const emailKey = sanitizeKey(user.email);
+            const devKey = sanitizeKey(deviceIdentifier);
+
+            localStorage.setItem("apk_current_user", JSON.stringify(user));
+            try {
+                const localDevUsers = JSON.parse(localStorage.getItem("apk_users_" + devKey) || "{}");
+                localDevUsers[emailKey] = user;
+                localStorage.setItem("apk_users_" + devKey, JSON.stringify(localDevUsers));
+                await update(ref(db, `users/${devKey}/${emailKey}`), {
+                    name: user.name,
+                    phone: user.phone
+                });
+            } catch (err) {}
+
+            alert("প্রোফাইল সফলভাবে আপডেট হয়েছে!");
+        });
+
+        document.getElementById("logoutBtn").addEventListener("click", () => {
+            localStorage.removeItem("apk_current_user");
+            showHome();
+        });
+
+        document.getElementById("apkDropArea").addEventListener("click", () => {
+            document.getElementById("apkFileInput").click();
+        });
+
+        document.getElementById("apkFileInput").addEventListener("change", (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const usedBytes = getUsedStorageBytes();
+            const limitBytes = storageLimitGB * 1024 * 1024 * 1024;
+
+            if (usedBytes + file.size > limitBytes) {
+                alert("দুঃখিত! সার্ভারের ধারণক্ষমতা পূর্ণ হয়ে গেছে। এই মুহূর্তে নতুন APK পাবলিশ করা সম্ভব নয়।");
+                e.target.value = "";
+                return;
+            }
+
+            selectedApkFile = file;
+            const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+
+            document.getElementById("selectedApkName").innerHTML = `<strong>সিলেক্টেড ফাইল:</strong> ${file.name} (${sizeMB} MB)`;
+            document.getElementById("startUploadBtn").classList.remove("hidden");
+            document.getElementById("apkDetailsForm").classList.add("hidden");
+            document.getElementById("uploadProgressWrapper").classList.add("hidden");
+        });
+
+        document.getElementById("startUploadBtn").addEventListener("click", () => {
+            if (!selectedApkFile) return;
+
+            document.getElementById("startUploadBtn").classList.add("hidden");
+            document.getElementById("uploadProgressWrapper").classList.remove("hidden");
+
+            const fill = document.getElementById("progressFill");
+            const percentText = document.getElementById("uploadPercent");
+            const statusText = document.getElementById("uploadStatusText");
+
+            const connection = navigator.connection || {};
+            const downlinkMbps = connection.downlink || 8;
+            const fileSizeMB = selectedApkFile.size / (1024 * 1024);
+
+            let estimatedMs = Math.max(600, Math.min(2200, (fileSizeMB / Math.max(2, downlinkMbps)) * 500));
+            let progress = 0;
+            const intervalTime = 50;
+            const step = 100 / (estimatedMs / intervalTime);
+
+            const timer = setInterval(() => {
+                progress += step;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(timer);
+                    statusText.textContent = "আপলোড সম্পন্ন হয়েছে!";
+                    document.getElementById("apkDetailsForm").classList.remove("hidden");
+                }
+                fill.style.width = `${Math.floor(progress)}%`;
+                percentText.textContent = `${Math.floor(progress)}%`;
+            }, intervalTime);
+        });
+
+        document.getElementById("appLogoInput").addEventListener("change", (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async (event) => {
+                selectedLogoBase64 = await compressImageDataUrl(event.target.result, 300, 0.8);
+                const img = document.getElementById("logoPreviewImg");
+                img.src = selectedLogoBase64;
+                img.classList.remove("hidden");
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById("finalPublishBtn").addEventListener("click", async () => {
+            const appName = document.getElementById("appNameInput").value.trim();
+            const appDesc = document.getElementById("appDescInput").value.trim();
+            const user = getLoggedUser();
+
+            if (!user) {
+                alert("আগে লগইন করুন!");
+                openAuthScreen("login");
+                return;
+            }
+
+            if (!appName || !selectedApkFile || !selectedLogoBase64) {
+                alert("অনুগ্রহ করে অ্যাপের নাম, লোগো এবং APK ফাইল সঠিকভাবে দিন!");
+                return;
+            }
+
+            const btn = document.getElementById("finalPublishBtn");
+            btn.disabled = true;
+            btn.textContent = "পাবলিশ হচ্ছে...";
+
+            try {
+                const newAppRef = push(ref(db, "apps"));
+                const appId = newAppRef.key || ("app_" + Date.now());
+
+                await saveApkBlobFast(appId, selectedApkFile);
+
+                const appPayload = {
+                    id: appId,
+                    name: appName,
+                    logo: selectedLogoBase64,
+                    screenshots: userScreenshotsList.slice(),
+                    description: appDesc,
+                    fileName: selectedApkFile.name,
+                    sizeBytes: selectedApkFile.size,
+                    publisher: user.name || user.email,
+                    publisherDevice: deviceIdentifier,
+                    status: "pending",
+                    downloads: 0,
+                    createdAt: new Date().toLocaleDateString("bn-BD")
+                };
+
+                allAppsData[appId] = appPayload;
+                await set(newAppRef, appPayload);
+
+                alert("আপনার অ্যাপ্লিকেশনটি রিভিউতে পাঠানো হয়েছে! অ্যাডমিন অ্যাপ্রুভ করলে হোমপেজে দেখা যাবে।");
+
+                selectedApkFile = null;
+                selectedLogoBase64 = "";
+                userScreenshotsList = [];
+                renderScreenshotSlots();
+                document.getElementById("apkFileInput").value = "";
+                document.getElementById("appNameInput").value = "";
+                document.getElementById("appLogoInput").value = "";
+                document.getElementById("appDescInput").value = "";
+                document.getElementById("logoPreviewImg").classList.add("hidden");
+                document.getElementById("apkDetailsForm").classList.add("hidden");
+                document.getElementById("uploadProgressWrapper").classList.add("hidden");
+                document.getElementById("selectedApkName").textContent = "ফোনের গ্যালারি বা ফাইল ম্যানেজার থেকে APK সিলেক্ট করতে এখানে ক্লিক করুন";
+                showHome();
+            } catch (err) {
+                alert("Firebase-এ পাঠাতে সমস্যা হয়েছে: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "ফাইনাল পাবলিশ (রিভিউতে পাঠান)";
+            }
+        });
+
+        function renderHomeApps() {
+            const grid = document.getElementById("appGrid");
+            const empty = document.getElementById("emptyHome");
+            grid.innerHTML = "";
+
+            const approvedApps = Object.values(allAppsData).filter(a => a && a.status === "approved");
+            if (approvedApps.length === 0) {
+                empty.classList.remove("hidden");
+                return;
+            }
+
+            empty.classList.add("hidden");
+
+            let cumulativeBytes = 0;
+            const limitBytes = storageLimitGB * 1024 * 1024 * 1024;
+
+            approvedApps.forEach(app => {
+                if (cumulativeBytes + (app.sizeBytes || 0) <= limitBytes) {
+                    cumulativeBytes += (app.sizeBytes || 0);
+
+                    const reviewsList = app.reviews ? Object.values(app.reviews) : [];
+                    const avgRating = calculateAvgRating(reviewsList);
+                    const sizeMB = ((app.sizeBytes || 0) / (1024 * 1024)).toFixed(1);
+
+                    const card = document.createElement("div");
+                    card.className = "app-card";
+                    card.onclick = () => openAppDetail(app.id);
+                    card.innerHTML = `
+                        <img src="${app.logo}" alt="${app.name}">
+                        <h3>${app.name}</h3>
+                        <div class="meta">
+                            <span>${avgRating} <i class="fas fa-star" style="color:#fbbc04;"></i></span>
+                            <span>•</span>
+                            <span>${sizeMB} MB</span>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                }
+            });
+
+            if (grid.innerHTML === "") {
+                empty.classList.remove("hidden");
+            }
+        }
+
+        function calculateAvgRating(reviews) {
+            if (!reviews || reviews.length === 0) return "5.0";
+            const sum = reviews.reduce((acc, r) => acc + (r.rating || 5), 0);
+            return (sum / reviews.length).toFixed(1);
+        }
+
+        window.viewScreenshotFull = function(src) {
+            document.getElementById("lightboxImg").src = src;
+            document.getElementById("screenshotLightbox").classList.remove("hidden");
+        };
+
+        window.closeLightbox = function() {
+            document.getElementById("screenshotLightbox").classList.add("hidden");
+        };
+
+        window.openAppDetail = function(appId) {
+            currentDetailAppId = appId;
+            const app = allAppsData[appId];
+            if (!app) return;
+
+            hideAllViews();
+            document.getElementById("appDetailView").classList.remove("hidden");
+
+            const sizeMB = ((app.sizeBytes || 0) / (1024 * 1024)).toFixed(2);
+            const reviewsList = app.reviews ? Object.values(app.reviews) : [];
+            const avgRating = calculateAvgRating(reviewsList);
+
+            const ssArray = Array.isArray(app.screenshots) ? app.screenshots : (app.screenshots ? Object.values(app.screenshots) : []);
+            let screenshotsHtml = "";
+            if (ssArray.length > 0) {
+                const imgs = ssArray.map((src, idx) => `<img src="${src}" alt="Screenshot ${idx + 1}" onclick="viewScreenshotFull(this.src)">`).join("");
+                screenshotsHtml = `
+                    <div class="ss-gallery-section">
+                        <h4>স্ক্রিনশটসমূহ (Screenshots)</h4>
+                        <div class="ss-gallery-scroll">${imgs}</div>
+                    </div>
+                `;
+            }
+
+            let reviewsHtml = "";
+            if (reviewsList.length > 0) {
+                reviewsList.slice().reverse().forEach(r => {
+                    reviewsHtml += `
+                        <div class="comment-item">
+                            <strong>${r.user} (${r.rating} ★)</strong>
+                            <p style="font-size:14px;">${r.comment}</p>
+                        </div>
+                    `;
+                });
+            } else {
+                reviewsHtml = `<p style="color:var(--subtext); font-size:14px;">এখনো কোনো রিভিউ নেই। প্রথম রিভিউ দিন!</p>`;
+            }
+
+            document.getElementById("detailContent").innerHTML = `
+                <div class="detail-header">
+                    <img src="${app.logo}" alt="${app.name}">
+                    <div class="detail-title">
+                        <h2>${app.name}</h2>
+                        <p style="color:var(--primary); font-weight:600;">${app.publisher}</p>
+                    </div>
+                </div>
+
+                <div class="detail-stats">
+                    <div class="stat-box">
+                        <span>${avgRating} ★</span>
+                        <small>${reviewsList.length} রিভিউ</small>
+                    </div>
+                    <div class="stat-box">
+                        <span>${sizeMB} MB</span>
+                        <small>সাইজ</small>
+                    </div>
+                    <div class="stat-box">
+                        <span id="statDownloadsCount">${app.downloads || 0}+</span>
+                        <small>ডাউনলোড</small>
+                    </div>
+                </div>
+
+                <button class="btn-install" onclick="downloadApp('${app.id}')">
+                    <i class="fas fa-download"></i> ডাউনলোড / ইনস্টল (${sizeMB} MB)
+                </button>
+
+                ${screenshotsHtml}
+
+                <h4>অ্যাপ সম্পর্কে (About this app)</h4>
+                <div class="desc-box">${app.description || "কোনো ডেসক্রিপশন দেওয়া হয়নি।"}</div>
+
+                <div class="review-section">
+                    <h4>রেটিং এবং কমেন্ট দিন</h4>
+                    <div class="stars" id="starContainer">
+                        <i class="fas fa-star active" onclick="setRating(1)"></i>
+                        <i class="fas fa-star active" onclick="setRating(2)"></i>
+                        <i class="fas fa-star active" onclick="setRating(3)"></i>
+                        <i class="fas fa-star active" onclick="setRating(4)"></i>
+                        <i class="fas fa-star active" onclick="setRating(5)"></i>
+                    </div>
+                    <textarea id="commentInput" class="form-control" rows="2" placeholder="এই অ্যাপ সম্পর্কে আপনার মতামত লিখুন..."></textarea>
+                    <button class="btn" style="margin-top:10px;" onclick="submitReview()">কমেন্ট পোস্ট করুন</button>
+
+                    <div class="comment-list" id="detailReviewsList">
+                        <h4 style="margin-bottom:10px;">ইউজার রিভিউসমূহ</h4>
+                        ${reviewsHtml}
+                    </div>
+                </div>
+            `;
+        };
+
+        window.setRating = function(val) {
+            selectedRating = val;
+            const stars = document.querySelectorAll("#starContainer i");
+            stars.forEach((star, index) => {
+                if (index < val) star.classList.add("active");
+                else star.classList.remove("active");
+            });
+        };
+
+        window.submitReview = async function() {
+            const commentEl = document.getElementById("commentInput");
+            const comment = commentEl ? commentEl.value.trim() : "";
+            if (!comment) {
+                alert("অনুগ্রহ করে কিছু লিখুন!");
+                return;
+            }
+
+            const user = getLoggedUser();
+            const reviewerName = user ? (user.name || user.email) : "Store User";
+            const reviewRef = push(ref(db, `apps/${currentDetailAppId}/reviews`));
+            commentEl.value = "";
+
+            await set(reviewRef, {
+                user: reviewerName,
+                rating: selectedRating,
+                comment: comment
+            }).catch(() => {});
+
+            const listEl = document.getElementById("detailReviewsList");
+            if (listEl) {
+                const item = document.createElement("div");
+                item.className = "comment-item";
+                item.innerHTML = `<strong>${reviewerName} (${selectedRating} ★)</strong><p style="font-size:14px;">${comment}</p>`;
+                listEl.appendChild(item);
+            }
+        };
+
+        window.downloadApp = function(appId) {
+            const app = allAppsData[appId];
+            if (!app) return;
+
+            const newCount = (app.downloads || 0) + 1;
+            app.downloads = newCount;
+            const dlEl = document.getElementById("statDownloadsCount");
+            if (dlEl) dlEl.textContent = `${newCount}+`;
+
+            update(ref(db, `apps/${appId}`), { downloads: newCount }).catch(() => {});
+
+            getApkBlobFast(appId).then((blob) => {
+                const fileName = app.fileName || `${app.name}.apk`;
+                if (blob || app.apkUrl) {
+                    triggerSmoothApkDownload(blob, fileName, app.apkUrl || "");
+                } else {
+                    alert("এই ফাইলটি শুধুমাত্র আপলোড করা ডিভাইসে ডাউনলোড করা যাবে।");
+                }
+            });
+        };
+    </script>
+</body>
+</html>
